@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { recentAudit } from "@/kernel/audit";
 import { guard } from "@/kernel/guard";
 
@@ -28,7 +29,13 @@ export default async function AuditPage() {
               </td>
               <td className="px-3 py-2">{r.action}</td>
               <td className="px-3 py-2">
-                {r.targetType}:{r.targetId}
+                {r.caseReference ? (
+                  <Link href={`/cases/${r.targetId}`} prefetch={false} className="text-blue-700 underline">
+                    {r.caseReference}
+                  </Link>
+                ) : (
+                  `${r.targetType}:${r.targetId}`
+                )}
               </td>
               <td className="px-3 py-2">{r.reason ?? "-"}</td>
             </tr>
