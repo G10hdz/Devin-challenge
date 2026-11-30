@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { prisma } from "@/kernel/db";
 import { auditTrailFor, logAudit } from "@/kernel/audit";
 import { guard } from "@/kernel/guard";
@@ -27,10 +28,11 @@ export default async function CaseDetailPage({
   const { record, actor } = await guard(
     "case:read",
     async (actor) => {
-      const record = await prisma.case.findUniqueOrThrow({
+      const record = await prisma.case.findUnique({
         where: { id },
         include: { assignee: true },
       });
+      if (!record) notFound();
       // Every open of a case record is audited: this is the behaviour the
       // low-code platform does not give us.
       await logAudit({
