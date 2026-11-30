@@ -3,10 +3,10 @@ import { prisma } from "@/kernel/db";
 import { guard } from "@/kernel/guard";
 import { logAudit } from "@/kernel/audit";
 import { listUsers } from "@/kernel/session";
+import { CASE_STATUSES, formatCaseStatus } from "./labels";
+import { StatusBadge } from "./status-badge";
 
 export const dynamic = "force-dynamic";
-
-const STATUSES = ["pending", "in_review", "approved", "rejected"];
 
 export default async function CasesPage({
   searchParams,
@@ -63,9 +63,9 @@ export default async function CasesPage({
             className="rounded border px-2 py-1"
           >
             <option value="">All</option>
-            {STATUSES.map((s) => (
+            {CASE_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {formatCaseStatus(s)}
               </option>
             ))}
           </select>
@@ -113,7 +113,9 @@ export default async function CasesPage({
             <tr key={c.id} className="border-t">
               <td className="px-3 py-2 font-mono text-xs">{c.reference}</td>
               <td className="px-3 py-2">{c.applicantName}</td>
-              <td className="px-3 py-2">{c.status}</td>
+              <td className="px-3 py-2">
+                <StatusBadge status={c.status} />
+              </td>
               <td className="px-3 py-2">{c.assignee?.name ?? "-"}</td>
               <td className="px-3 py-2">{c.riskScore}</td>
               <td className="px-3 py-2 text-right">

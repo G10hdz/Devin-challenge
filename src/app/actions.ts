@@ -8,6 +8,7 @@ import { logAudit } from "@/kernel/audit";
 import { guard } from "@/kernel/guard";
 import { ForbiddenError } from "@/kernel/rbac";
 import { SESSION_COOKIE } from "@/kernel/session";
+import { formatCaseStatus } from "./cases/labels";
 import { revealCookie } from "./reveal";
 
 export async function switchActor(formData: FormData) {
@@ -72,7 +73,9 @@ export async function startReview(formData: FormData) {
       async (actor) => {
         const record = await prisma.case.findUniqueOrThrow({ where: { id: caseId } });
         if (record.status !== "pending") {
-          throw new WorkflowError(`Case is already ${record.status}`);
+          throw new WorkflowError(
+            `Case is already ${formatCaseStatus(record.status).toLowerCase()}`,
+          );
         }
         await prisma.case.update({
           where: { id: caseId },
