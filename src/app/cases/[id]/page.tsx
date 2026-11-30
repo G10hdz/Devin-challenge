@@ -47,6 +47,9 @@ export default async function CaseDetailPage({
 
   const [trail, users] = await Promise.all([auditTrailFor("Case", id), listUsers()]);
   const isMover = record.movedToReviewById === actor.id;
+  const canStartReview = record.status === "pending" && can(actor.role, "case:start_review");
+  const canDecide = record.status === "in_review" && can(actor.role, "case:approve");
+  const canReassign = can(actor.role, "case:reassign");
 
   return (
     <div className="space-y-6">
@@ -110,92 +113,88 @@ export default async function CaseDetailPage({
         )}
       </section>
 
-      <section className="rounded border bg-white p-4">
-        <h2 className="font-semibold">Actions</h2>
-        <div className="mt-3 space-y-4 text-sm">
-          {record.status === "pending" && can(actor.role, "case:start_review") && (
-            <form action={startReview}>
-              <input type="hidden" name="caseId" value={record.id} />
-              <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-white">
-                Move to in_review
-              </button>
-            </form>
-          )}
-
-          {record.status === "in_review" && can(actor.role, "case:approve") && (
-            <form action={decideCase} className="space-y-2">
-              <input type="hidden" name="caseId" value={record.id} />
-              <label htmlFor="decision-reason" className="block text-slate-500">
-                Decision reason (required)
-              </label>
-              <textarea
-                id="decision-reason"
-                name="reason"
-                required
-                rows={2}
-                className="w-full rounded border px-2 py-1"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  name="decision"
-                  value="approved"
-                  className="rounded bg-emerald-700 px-3 py-1.5 text-white"
-                >
-                  Approve
+      {(canStartReview || canDecide || canReassign) && (
+        <section className="rounded border bg-white p-4">
+          <h2 className="font-semibold">Actions</h2>
+          <div className="mt-3 space-y-4 text-sm">
+            {canStartReview && (
+              <form action={startReview}>
+                <input type="hidden" name="caseId" value={record.id} />
+                <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-white">
+                  Move to in_review
                 </button>
-                <button
-                  type="submit"
-                  name="decision"
-                  value="rejected"
-                  className="rounded bg-red-700 px-3 py-1.5 text-white"
-                >
-                  Reject
-                </button>
-              </div>
-              {isMover && (
-                <p className="text-amber-700">
-                  You moved this case into review; separation of duties will block your
-                  decision.
-                </p>
-              )}
-            </form>
-          )}
+              </form>
+            )}
 
-          {can(actor.role, "case:reassign") && (
-            <form action={reassignCase} className="flex items-end gap-2">
-              <input type="hidden" name="caseId" value={record.id} />
-              <div className="flex flex-col">
-                <label htmlFor="assigneeId" className="text-slate-500">
-                  Reassign to
+            {canDecide && (
+              <form action={decideCase} className="space-y-2">
+                <input type="hidden" name="caseId" value={record.id} />
+                <label htmlFor="decision-reason" className="block text-slate-500">
+                  Decision reason (required)
                 </label>
-                <select
-                  id="assigneeId"
-                  name="assigneeId"
-                  defaultValue={record.assigneeId ?? ""}
-                  className="rounded border px-2 py-1"
-                >
-                  <option value="">Unassigned</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} · {u.role}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-white">
-                Reassign
-              </button>
-            </form>
-          )}
+                <textarea
+                  id="decision-reason"
+                  name="reason"
+                  required
+                  rows={2}
+                  className="w-full rounded border px-2 py-1"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="approved"
+                    className="rounded bg-emerald-700 px-3 py-1.5 text-white"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="rejected"
+                    className="rounded bg-red-700 px-3 py-1.5 text-white"
+                  >
+                    Reject
+                  </button>
+                </div>
+                {isMover && (
+                  <p className="text-amber-700">
+                    You moved this case into review; separation of duties will block your
+                    decision.
+                  </p>
+                )}
+              </form>
+            )}
 
-          {!can(actor.role, "case:approve") && !can(actor.role, "case:reassign") && (
-            <p className="text-slate-500">
-              Your role ({actor.role}) cannot approve, reject or reassign cases.
-            </p>
-          )}
-        </div>
-      </section>
+            {canReassign && (
+              <form action={reassignCase} className="flex items-end gap-2">
+                <input type="hidden" name="caseId" value={record.id} />
+                <div className="flex flex-col">
+                  <label htmlFor="assigneeId" className="text-slate-500">
+                    Reassign to
+                  </label>
+                  <select
+                    id="assigneeId"
+                    name="assigneeId"
+                    defaultValue={record.assigneeId ?? ""}
+                    className="rounded border px-2 py-1"
+                  >
+                    <option value="">Unassigned</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} · {u.role}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-white">
+                  Reassign
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="rounded border bg-white p-4">
         <h2 className="font-semibold">Audit trail for this case</h2>
