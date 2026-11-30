@@ -238,7 +238,8 @@ receive from a vendor:
   and result count, plus one `case.read` per detail open. A regulator might want row-level
   list logging; that is a volume/usefulness trade-off worth an explicit decision.
 - **Reveal-with-reason needs a duration.** "Revealed" is not a moment, it is a window.
-  This uses a 5-minute grant per case, so re-revealing after expiry forces a new reason.
+  The server uses the current actor's own reveal audit row for that case as a 5-minute
+  grant, so re-revealing after expiry forces a new reason.
   Re-opening during the window logs `case.read` with `piiRevealed: true` rather than a
   second reveal row.
 - **Approver ≠ requester needs a definition of "requester".** A KYC queue has no explicit

@@ -1,13 +1,11 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { prisma } from "@/kernel/db";
-import { auditTrailFor, logAudit } from "@/kernel/audit";
+import { auditTrailFor, logAudit, recentPiiRevealReason } from "@/kernel/audit";
 import { guard } from "@/kernel/guard";
 import { can } from "@/kernel/rbac";
 import { PII_FIELDS, maskUnlessRevealed } from "@/kernel/pii";
 import { listUsers } from "@/kernel/session";
 import { decideCase, reassignCase, revealPii, startReview } from "../../actions";
-import { revealCookie } from "../../reveal";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +18,16 @@ export default async function CaseDetailPage({
 }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const store = await cookies();
-  const revealReason = store.get(revealCookie(id))?.value;
-  const revealed = Boolean(revealReason);
 
-  const { record, actor } = await guard(
+  const { record, actor, revealReason, revealed } = await guard(
     "case:read",
     async (actor) => {
       const record = await prisma.case.findUniqueOrThrow({
         where: { id },
         include: { assignee: true },
       });
+      const revealReason = await recentPiiRevealReason(actor.id, id);
+      const revealed = Boolean(revealReason);
       // Every open of a case record is audited: this is the behaviour the
       // low-code platform does not give us.
       await logAudit({
@@ -40,7 +37,7 @@ export default async function CaseDetailPage({
         targetId: id,
         metadata: { reference: record.reference, piiRevealed: revealed },
       });
-      return { record, actor };
+      return { record, actor, revealReason, revealed };
     },
     { type: "Case", id },
   );
