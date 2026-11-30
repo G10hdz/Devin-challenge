@@ -49,6 +49,23 @@ export async function auditTrailFor(targetType: string, targetId: string) {
   });
 }
 
+const PII_REVEAL_WINDOW_MS = 5 * 60 * 1000;
+
+export async function recentPiiRevealReason(actorId: string, caseId: string) {
+  const reveal = await prisma.auditLog.findFirst({
+    where: {
+      actorId,
+      action: "case.pii_reveal",
+      targetType: "Case",
+      targetId: caseId,
+      createdAt: { gt: new Date(Date.now() - PII_REVEAL_WINDOW_MS) },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { reason: true },
+  });
+  return reveal?.reason ?? null;
+}
+
 export async function recentAudit(limit = 100) {
   return prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: limit });
 }

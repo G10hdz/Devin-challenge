@@ -8,7 +8,6 @@ import { logAudit } from "@/kernel/audit";
 import { guard } from "@/kernel/guard";
 import { ForbiddenError } from "@/kernel/rbac";
 import { SESSION_COOKIE } from "@/kernel/session";
-import { revealCookie } from "./reveal";
 
 export async function switchActor(formData: FormData) {
   const actorId = String(formData.get("actorId") ?? "");
@@ -54,8 +53,6 @@ export async function revealPii(formData: FormData) {
           targetId: caseId,
           reason,
         });
-        const store = await cookies();
-        store.set(revealCookie(caseId), reason, { path: "/", maxAge: 300 });
       },
       { type: "Case", id: caseId },
     );
