@@ -55,4 +55,24 @@ describe("kernel guarantees", () => {
     const stillThere = await prisma.auditLog.findUnique({ where: { id: row.id } });
     expect(stillThere?.action).toBe("case.read");
   });
+
+  it("uses indexes for audit ordering without a temporary sort", async () => {
+    const recent = await prisma.$queryRaw<{ detail: string }[]>`
+      EXPLAIN QUERY PLAN
+      SELECT * FROM "AuditLog" ORDER BY "createdAt" DESC LIMIT ${200} OFFSET ${0}
+    `;
+    const trail = await prisma.$queryRaw<{ detail: string }[]>`
+      EXPLAIN QUERY PLAN
+      SELECT * FROM "AuditLog" WHERE "targetType" = ${"Case"} AND "targetId" = ${"test"}
+      ORDER BY "createdAt" DESC LIMIT ${-1} OFFSET ${0}
+    `;
+
+    expect(recent.map(({ detail }) => detail).join("\n")).toContain(
+      "USING INDEX AuditLog_createdAt_idx",
+    );
+    expect(trail.map(({ detail }) => detail).join("\n")).toContain(
+      "USING INDEX AuditLog_targetType_targetId_createdAt_idx",
+    );
+    expect([...recent, ...trail].some(({ detail }) => detail.includes("TEMP B-TREE"))).toBe(false);
+  });
 });

@@ -58,5 +58,6 @@ model AuditLog {
   metadata   String?
   createdAt  DateTime @default(now())
 
-  @@index([targetType, targetId])
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([createdAt])
 }
