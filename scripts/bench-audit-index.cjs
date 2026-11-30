@@ -37,12 +37,9 @@ const url = (file) => pathToFileURL(file).href;
 function populate(file) {
   const db = new DatabaseSync(file);
   try {
-    // Reconstruct the old indexes on the copy even if the source already migrated.
+    // Reconstruct the old index layout on the copy even if the source already migrated.
     db.exec(`BEGIN;
-      DROP INDEX IF EXISTS "AuditLog_createdAt_idx";
-      DROP INDEX IF EXISTS "AuditLog_targetType_targetId_createdAt_idx";
-      CREATE INDEX IF NOT EXISTS "AuditLog_targetType_targetId_idx"
-        ON "AuditLog"("targetType", "targetId");`);
+      DROP INDEX IF EXISTS "AuditLog_createdAt_idx";`);
     const insert = db.prepare(`INSERT INTO "AuditLog"
       ("id", "actorId", "actorName", "actorRole", "action", "targetType", "targetId", "metadata", "createdAt")
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
