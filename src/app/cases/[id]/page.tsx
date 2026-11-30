@@ -8,6 +8,8 @@ import { PII_FIELDS, maskUnlessRevealed } from "@/kernel/pii";
 import { listUsers } from "@/kernel/session";
 import { decideCase, reassignCase, revealPii, startReview } from "../../actions";
 import { revealCookie } from "../../reveal";
+import { formatPiiField } from "../labels";
+import { StatusBadge } from "../status-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -61,11 +63,9 @@ export default async function CaseDetailPage({
       )}
 
       <section className="rounded border bg-white p-4">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">{record.reference}</h1>
-          <span className="rounded bg-slate-100 px-2 py-1 text-xs uppercase">
-            {record.status}
-          </span>
+          <StatusBadge status={record.status} />
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <Field label="Applicant" value={record.applicantName} />
@@ -75,8 +75,9 @@ export default async function CaseDetailPage({
           {PII_FIELDS.map((field) => (
             <Field
               key={field}
-              label={`${field} (PII)`}
+              label={formatPiiField(field)}
               value={maskUnlessRevealed(record[field], revealed)}
+              isPii
             />
           ))}
           {record.decisionReason && (
@@ -117,7 +118,7 @@ export default async function CaseDetailPage({
             <form action={startReview}>
               <input type="hidden" name="caseId" value={record.id} />
               <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-white">
-                Move to in_review
+                Start review
               </button>
             </form>
           )}
@@ -213,11 +214,26 @@ export default async function CaseDetailPage({
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({
+  label,
+  value,
+  isPii = false,
+}: {
+  label: string;
+  value: string;
+  isPii?: boolean;
+}) {
   return (
     <div>
-      <dt className="text-xs uppercase text-slate-500">{label}</dt>
-      <dd className="font-mono">{value}</dd>
+      <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+        <span>{label}</span>
+        {isPii && (
+          <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-amber-700 ring-1 ring-inset ring-amber-600/20">
+            PII
+          </span>
+        )}
+      </dt>
+      <dd className="mt-0.5 font-mono text-slate-900">{value}</dd>
     </div>
   );
 }
