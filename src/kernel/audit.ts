@@ -50,5 +50,18 @@ export async function auditTrailFor(targetType: string, targetId: string) {
 }
 
 export async function recentAudit(limit = 100) {
-  return prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: limit });
+  const rows = await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: limit });
+  const caseIds = [...new Set(rows.filter((row) => row.targetType === "Case").map((row) => row.targetId))];
+  const cases = caseIds.length
+    ? await prisma.case.findMany({
+        where: { id: { in: caseIds } },
+        select: { id: true, reference: true },
+      })
+    : [];
+  const references = new Map(cases.map(({ id, reference }) => [id, reference]));
+
+  return rows.map((row) => ({
+    ...row,
+    caseReference: row.targetType === "Case" ? references.get(row.targetId) : undefined,
+  }));
 }
